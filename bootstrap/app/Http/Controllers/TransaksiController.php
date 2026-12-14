@@ -17,9 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 class TransaksiController extends Controller
 {
+    /** Mengambil transaksi 90 hari terakhir bersama detail itemnya. */
     public function index(): JsonResponse
     {
-        $transaksi = Transaksi::with('detail')
+        $transaksi = Transaksi::with(['detail', 'kasir'])
             ->where('created_at', '>=', now()->subDays(89)->startOfDay())
             ->latest()
             ->get()
@@ -28,6 +29,7 @@ class TransaksiController extends Controller
         return response()->json($transaksi);
     }
 
+    /** Menyusun laporan Excel transaksi dan rekap produk untuk satu tanggal dan zona waktu. */
     public function export(Request $request, SimpleXlsxExporter $exporter): Response
     {
         $validated = $request->validate([
@@ -38,10 +40,11 @@ class TransaksiController extends Controller
         $timezone = $validated['tz'] ?? config('app.timezone', 'UTC');
         $targetDate = $validated['tanggal'] ?? Carbon::now(new DateTimeZone($timezone))->toDateString();
 
+        // Batas tanggal lokal dikonversi ke UTC agar sesuai dengan waktu penyimpanan database.
         $startUtc = Carbon::createFromFormat('Y-m-d', $targetDate, $timezone)->startOfDay()->utc();
         $endUtc = Carbon::createFromFormat('Y-m-d', $targetDate, $timezone)->endOfDay()->utc();
 
-        $transaksi = Transaksi::with('detail')
+        $transaksi = Transaksi::with(['detail', 'kasir'])
             ->whereBetween('created_at', [$startUtc, $endUtc])
             ->orderBy('created_at')
             ->get();
@@ -53,6 +56,7 @@ class TransaksiController extends Controller
         $totalDibayar = 0;
         $totalKembalian = 0;
 
+        // Rekap kuantitas dan omzet setiap produk sembari menyiapkan baris per transaksi.
         foreach ($transaksi->values() as $index => $item) {
             $itemQty = 0;
             $itemDescriptions = [];
@@ -93,6 +97,7 @@ class TransaksiController extends Controller
             ];
         }
 
+        // Urutkan produk berdasarkan jumlah terjual sebelum dibuat menjadi lembar kedua.
         usort($productSummary, fn (array $a, array $b) => $b['quantity'] <=> $a['quantity']);
         $productRows = [];
         foreach (array_values($productSummary) as $index => $summary) {
@@ -147,6 +152,7 @@ class TransaksiController extends Controller
         ]);
     }
 
+    /** Membuat laporan PDF penjualan harian dalam zona waktu yang diminta. */
     public function exportPdf(Request $request): Response
     {
         $validated = $request->validate([
@@ -166,6 +172,7 @@ class TransaksiController extends Controller
 
         $totalItem = 0;
         $totalOmzet = 0;
+        // Agregat dihitung saat membentuk baris agar ringkasan PDF sejalan dengan tabelnya.
         $rows = $transaksi->map(function (Transaksi $item) use ($timezone, &$totalItem, &$totalOmzet) {
             $jumlahItem = (int) $item->detail->sum('jumlah');
             $totalItem += $jumlahItem;
@@ -208,6 +215,7 @@ class TransaksiController extends Controller
         ]);
     }
 
+    /** Memeriksa pembayaran dan stok, lalu menyimpan transaksi serta detail secara atomik. */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -217,7 +225,8 @@ class TransaksiController extends Controller
             'items.*.jumlah' => ['required', 'integer', 'min:1'],
         ]);
 
-        $transaksi = DB::transaction(function () use ($data) {
+        // Kunci baris produk untuk mencegah dua checkout memakai stok yang sama secara bersamaan.
+        $transaksi = DB::transaction(function () use ($data, $request) {
             $jumlahProduk = collect($data['items'])->keyBy('produk_id');
             $produk = Produk::whereIn('id', $jumlahProduk->keys())
                 ->orderBy('id')
@@ -226,8 +235,11 @@ class TransaksiController extends Controller
                 ->keyBy('id');
 
             $total = 0;
+            // Stok dikurangi oleh trigger MySQL/SQLite; driver lain menguranginya langsung di sini.
             foreach ($data['items'] as $item) {
                 $barang = $produk->get($item['produk_id']);
+
+                //validasi stok, jika stok berubah saat checkout, batalkan transaksi.
                 if (! $barang || $barang->stok < $item['jumlah']) {
                     throw ValidationException::withMessages([
                         'items' => 'Stok produk berubah. Periksa kembali keranjang.',
@@ -237,25 +249,30 @@ class TransaksiController extends Controller
                 $total += $barang->harga * $item['jumlah'];
             }
 
+            //validasi pembayaran
             if ($data['dibayar'] < $total) {
                 throw ValidationException::withMessages([
                     'dibayar' => 'Jumlah pembayaran kurang dari total transaksi.',
                 ]);
             }
 
+            // Simpan transaksi dan detailnya.
             $transaksi = Transaksi::create([
                 'nomor' => $this->nomorTransaksi(),
+                'kasir_id' => $request->user()->id,
                 'total' => $total,
                 'dibayar' => $data['dibayar'],
                 'kembalian' => $data['dibayar'] - $total,
             ]);
 
+            //mencari pakai apa
             foreach ($data['items'] as $item) {
                 $barang = $produk->get($item['produk_id']);
                 if (! in_array(DB::getDriverName(), ['mysql', 'sqlite'], true)) {
                     $barang->decrement('stok', $item['jumlah']);
                 }
 
+                // Simpan detail transaksi dengan nama produk dan harga saat itu agar tidak berubah meski produk diubah kemudian.
                 $transaksi->detail()->create([
                     'produk_id' => $barang->id,
                     'nama_produk' => $barang->nama,
@@ -265,12 +282,13 @@ class TransaksiController extends Controller
                 ]);
             }
 
-            return $transaksi->load('detail');
+            return $transaksi->load(['detail', 'kasir']);
         }, 3);
 
         return response()->json($this->format($transaksi), 201);
     }
 
+    /** Membuat nomor transaksi acak dan memeriksa benturan sebelum dipakai. */
     private function nomorTransaksi(): string
     {
         do {
@@ -280,11 +298,13 @@ class TransaksiController extends Controller
         return $nomor;
     }
 
+    /** Mengubah model transaksi beserta itemnya menjadi struktur respons API. */
     private function format(Transaksi $transaksi): array
     {
         return [
             'id' => $transaksi->nomor,
             'createdAt' => $transaksi->created_at->toISOString(),
+            'cashierName' => $transaksi->kasir?->name ?? 'Kasir',
             'total' => $transaksi->total,
             'paid' => $transaksi->dibayar,
             'change' => $transaksi->kembalian,

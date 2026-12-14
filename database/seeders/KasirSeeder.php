@@ -8,13 +8,16 @@ use Illuminate\Database\Seeder;
 
 class KasirSeeder extends Seeder
 {
+    /** Membuat kategori dan katalog contoh tanpa menimpa data produk yang sudah ada. */
     public function run(): void
     {
+        // Pastikan kategori tersedia dan simpan ID-nya untuk dipakai produk contoh.
         $kategori = collect(['Minuman', 'Makanan', 'Pastry', 'Dessert'])
             ->mapWithKeys(fn (string $nama) => [
                 $nama => Kategori::firstOrCreate(['nama' => $nama])->id,
             ]);
 
+        // Setiap baris berisi nama, kategori, harga, stok awal, dan ikon produk.
         $daftarProduk = [
             ['Kopi Susu Gula Aren', 'Minuman', 18000, 24, '🥤'],
             ['Cappuccino', 'Minuman', 22000, 18, '☕'],
@@ -30,6 +33,7 @@ class KasirSeeder extends Seeder
             ['Cheesecake', 'Dessert', 26000, 7, '🍰'],
         ];
 
+        // firstOrCreate menjaga seeder tetap aman dijalankan lebih dari sekali.
         foreach ($daftarProduk as [$nama, $namaKategori, $harga, $stok, $emoji]) {
             Produk::firstOrCreate(
                 ['nama' => $nama],

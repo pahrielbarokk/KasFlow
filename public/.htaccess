@@ -1,20 +1,21 @@
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
+        # Hindari negosiasi konten dan penayangan daftar isi direktori.
         Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
 
-    # Handle Authorization Header
+    # Teruskan header Authorization ke aplikasi PHP.
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # Redirect Trailing Slashes If Not A Folder...
+    # Hilangkan garis miring terakhir dari URL yang bukan direktori.
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
-    # Send Requests To Front Controller...
+    # Arahkan permintaan yang bukan file/direktori ke front controller Laravel.
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]

@@ -7,9 +7,7 @@ use Illuminate\Foundation\Http\Kernel as HttpKernel;
 class Kernel extends HttpKernel
 {
     /**
-     * The application's global HTTP middleware stack.
-     *
-     * These middleware are run during every request to your application.
+     * Middleware global yang dijalankan untuk setiap permintaan HTTP.
      *
      * @var array<int, class-string|string>
      */
@@ -24,7 +22,7 @@ class Kernel extends HttpKernel
     ];
 
     /**
-     * The application's route middleware groups.
+     * Middleware yang diterapkan berkelompok pada rute web dan API.
      *
      * @var array<string, array<int, class-string|string>>
      */
@@ -46,9 +44,7 @@ class Kernel extends HttpKernel
     ];
 
     /**
-     * The application's route middleware.
-     *
-     * These middleware may be assigned to groups or used individually.
+     * Alias middleware agar rute dapat menyebut fitur seperti auth dan admin.
      *
      * @var array<string, class-string|string>
      */
@@ -64,5 +60,6 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+        'kasir' => \App\Http\Middleware\EnsureUserIsKasir::class,
     ];
 }

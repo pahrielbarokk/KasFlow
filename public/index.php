@@ -5,6 +5,7 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
+// Jika maintenance aktif, kirim halaman statis tanpa memuat seluruh framework.
 /*
 |--------------------------------------------------------------------------
 | Check If The Application Is Under Maintenance
@@ -31,6 +32,7 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
 |
 */
 
+// Muat autoloader Composer agar kelas aplikasi dan dependensi tersedia.
 require __DIR__.'/../vendor/autoload.php';
 
 /*
@@ -44,6 +46,7 @@ require __DIR__.'/../vendor/autoload.php';
 |
 */
 
+// Buat aplikasi, teruskan permintaan ke kernel HTTP, lalu kirim respons ke browser.
 $app = require_once __DIR__.'/../bootstrap/app.php';
 
 $kernel = $app->make(Kernel::class);

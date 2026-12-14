@@ -15,6 +15,11 @@ $app = new Illuminate\Foundation\Application(
     $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
 );
 
+// Selaraskan path aplikasi dengan lokasi kelas App\ yang dipetakan Composer.
+$app->useAppPath($app->basePath('bootstrap/app'));
+
+// Hubungkan kernel HTTP, kernel konsol, dan penangan pengecualian ke container aplikasi.
+
 /*
 |--------------------------------------------------------------------------
 | Bind Important Interfaces

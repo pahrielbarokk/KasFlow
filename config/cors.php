@@ -2,6 +2,7 @@
 
 return [
 
+    // Aturan CORS membatasi path, asal, metode, dan header yang dapat dipakai browser.
     /*
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration

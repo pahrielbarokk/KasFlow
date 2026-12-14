@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * Contoh pemeriksaan unit sederhana untuk memastikan runner PHPUnit bekerja.
      *
      * @return void
      */

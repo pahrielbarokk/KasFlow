@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Facade;
 
 return [
 
+    // Identitas, lingkungan, alamat, dan zona waktu utama aplikasi.
     /*
     |--------------------------------------------------------------------------
     | Application Name
@@ -58,6 +59,7 @@ return [
 
     'asset_url' => env('ASSET_URL'),
 
+    // Bahasa dan lokal Faker mengatur pesan framework serta data uji yang dihasilkan.
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
@@ -125,6 +127,7 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
+    // Penggerak maintenance menentukan tempat Laravel menyimpan status mode pemeliharaan.
     /*
     |--------------------------------------------------------------------------
     | Maintenance Mode Driver
@@ -143,6 +146,7 @@ return [
         // 'store'  => 'redis',
     ],
 
+    // Provider memuat layanan framework dan provider khusus KasFlow saat bootstrap.
     /*
     |--------------------------------------------------------------------------
     | Autoloaded Service Providers

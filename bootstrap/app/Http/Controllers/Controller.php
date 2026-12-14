@@ -9,5 +9,6 @@ use Illuminate\Routing\Controller as BaseController;
 
 class Controller extends BaseController
 {
+    /** Menyediakan otorisasi, dispatch job, dan validasi untuk semua controller. */
     use AuthorizesRequests, DispatchesJobs, ValidatesRequests;
 }

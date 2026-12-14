@@ -2,6 +2,7 @@
 
 return [
 
+    // Kredensial layanan pihak ketiga dibaca dari environment, bukan ditulis langsung di sini.
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

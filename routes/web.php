@@ -6,17 +6,7 @@ use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\TransaksiController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
-
+// Halaman masuk dan pendaftaran hanya tersedia bagi pengunjung yang belum login.
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
@@ -24,6 +14,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
 });
 
+// Halaman kasir dan API profil memerlukan sesi pengguna yang valid.
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::view('/', 'beranda')->middleware('auth');
 
@@ -32,6 +23,8 @@ Route::middleware('auth')->prefix('api')->group(function () {
     Route::put('/profile', [AuthController::class, 'updateProfile']);
 
     Route::get('/kategori', [KategoriController::class, 'index']);
+    Route::get('/kategori/{kategori}', [KategoriController::class, 'show']);
+    // Perubahan kategori hanya boleh dilakukan oleh admin.
     Route::middleware('admin')->group(function () {
         Route::post('/kategori', [KategoriController::class, 'store']);
         Route::put('/kategori/{kategori}', [KategoriController::class, 'update']);
@@ -39,6 +32,7 @@ Route::middleware('auth')->prefix('api')->group(function () {
     });
 
     Route::get('/produk', [ProdukController::class, 'index']);
+    // Pengelolaan produk dan ekspor stok dibatasi untuk admin.
     Route::middleware('admin')->group(function () {
         Route::get('/produk/export', [ProdukController::class, 'export']);
         Route::post('/produk', [ProdukController::class, 'store']);
@@ -47,7 +41,10 @@ Route::middleware('auth')->prefix('api')->group(function () {
     });
 
     Route::get('/transaksi', [TransaksiController::class, 'index']);
-    Route::get('/transaksi/export', [TransaksiController::class, 'export']);
-    Route::get('/transaksi/export/pdf', [TransaksiController::class, 'exportPdf']);
-    Route::post('/transaksi', [TransaksiController::class, 'store']);
+    // Laporan hanya tersedia untuk admin; kasir tidak dapat membuat transaksi sebagai admin.
+    Route::middleware('admin')->group(function () {
+        Route::get('/transaksi/export', [TransaksiController::class, 'export']);
+        Route::get('/transaksi/export/pdf', [TransaksiController::class, 'exportPdf']);
+    });
+    Route::post('/transaksi', [TransaksiController::class, 'store'])->middleware('kasir');
 });

@@ -16,13 +16,16 @@ class KasirApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Menyiapkan database bersih dan pengguna admin untuk setiap skenario API. */
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
         $this->actingAs(User::factory()->create(['role' => 'admin']));
     }
 
+    /** Memastikan akun kasir tidak dapat memakai endpoint yang khusus admin. */
     public function test_kasir_tidak_bisa_mengubah_kategori_dan_produk(): void
     {
         $kasir = User::factory()->create(['role' => 'kasir']);
@@ -43,6 +46,16 @@ class KasirApiTest extends TestCase
             ->assertForbidden();
     }
 
+    /** Memastikan navigasi admin membuka laporan tanpa menyediakan halaman kasir. */
+    public function test_admin_hanya_mendapatkan_navigasi_laporan_dan_manajemen(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-page="reports"', false)
+            ->assertDontSee('data-page="cashier"', false);
+    }
+
+    /** Menguji seluruh operasi dasar kategori melalui API. */
     public function test_kategori_bisa_dibuat_diperbarui_dilihat_dan_dihapus(): void
     {
         $kategori = $this->postJson('/api/kategori', [
@@ -64,6 +77,35 @@ class KasirApiTest extends TestCase
         $this->assertDatabaseMissing('kategoris', ['id' => $kategori['id']]);
     }
 
+    /** Memastikan detail kategori hanya menampilkan produk yang terkait dengannya. */
+    public function test_detail_kategori_menampilkan_daftar_produk_kategori_tersebut(): void
+    {
+        $makanan = Kategori::create(['nama' => 'Makanan']);
+        $minuman = Kategori::create(['nama' => 'Minuman']);
+        Produk::create([
+            'kategori_id' => $makanan->id,
+            'nama' => 'Nasi Goreng',
+            'harga' => 25000,
+            'stok' => 4,
+            'emoji' => '🍛',
+        ]);
+        Produk::create([
+            'kategori_id' => $minuman->id,
+            'nama' => 'Es Teh',
+            'harga' => 8000,
+            'stok' => 10,
+            'emoji' => '🧋',
+        ]);
+
+        $this->getJson('/api/kategori/'.$makanan->id)
+            ->assertOk()
+            ->assertJsonPath('name', 'Makanan')
+            ->assertJsonPath('product_count', 1)
+            ->assertJsonPath('products.0.name', 'Nasi Goreng')
+            ->assertJsonMissing(['name' => 'Es Teh']);
+    }
+
+    /** Memastikan kategori yang masih memiliki produk tidak dapat dihapus. */
     public function test_kategori_yang_digunakan_produk_tidak_bisa_dihapus(): void
     {
         $kategori = Kategori::create(['nama' => 'Minuman']);
@@ -80,6 +122,7 @@ class KasirApiTest extends TestCase
         $this->assertDatabaseHas('kategoris', ['id' => $kategori->id]);
     }
 
+    /** Menguji pembuatan dan penghapusan produk melalui API. */
     public function test_produk_bisa_dibuat_dan_dihapus_melalui_api(): void
     {
         $kategori = Kategori::create(['nama' => 'Minuman']);
@@ -99,8 +142,11 @@ class KasirApiTest extends TestCase
         $this->assertDatabaseMissing('produks', ['id' => $produk['id']]);
     }
 
+    /** Memastikan total, kembalian, rincian, dan stok dihitung saat checkout. */
     public function test_transaksi_menghitung_total_dan_mengurangi_stok(): void
     {
+        $kasir = User::factory()->create(['role' => 'kasir', 'name' => 'Siti Kasir']);
+        $this->actingAs($kasir);
         $kategori = Kategori::create(['nama' => 'Minuman']);
         $produk = Produk::create([
             'kategori_id' => $kategori->id,
@@ -119,8 +165,10 @@ class KasirApiTest extends TestCase
             ->assertJsonPath('total', 24000)
             ->assertJsonPath('paid', 30000)
             ->assertJsonPath('change', 6000)
-            ->assertJsonPath('items.0.name', 'Kopi');
+            ->assertJsonPath('items.0.name', 'Kopi')
+            ->assertJsonPath('cashierName', 'Siti Kasir');
 
+        $this->assertDatabaseHas('transaksis', ['kasir_id' => $kasir->id]);
         $this->assertDatabaseHas('produks', [
             'id' => $produk->id,
             'stok' => 3,
@@ -133,8 +181,10 @@ class KasirApiTest extends TestCase
         ]);
     }
 
+    /** Memastikan checkout dibatalkan seluruhnya jika stok tidak mencukupi. */
     public function test_transaksi_ditolak_jika_stok_tidak_cukup(): void
     {
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
         $kategori = Kategori::create(['nama' => 'Minuman']);
         $produk = Produk::create([
             'kategori_id' => $kategori->id,
@@ -158,8 +208,10 @@ class KasirApiTest extends TestCase
         ]);
     }
 
+    /** Memastikan pembayaran kurang tidak membuat transaksi atau mengubah stok. */
     public function test_transaksi_ditolak_jika_pembayaran_kurang(): void
     {
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
         $kategori = Kategori::create(['nama' => 'Minuman']);
         $produk = Produk::create([
             'kategori_id' => $kategori->id,
@@ -183,6 +235,7 @@ class KasirApiTest extends TestCase
         ]);
     }
 
+    /** Memastikan trigger database menolak rincian yang akan membuat stok negatif. */
     public function test_trigger_mencegah_detail_transaksi_mengurangi_stok_di_bawah_nol(): void
     {
         $kategori = Kategori::create(['nama' => 'Minuman']);
@@ -215,6 +268,7 @@ class KasirApiTest extends TestCase
         }
     }
 
+    /** Memeriksa file Excel stok, filter kategori, isi sheet, dan validitas XML-nya. */
     public function test_admin_bisa_export_stok_produk_ke_excel_dengan_filter_kategori(): void
     {
         $makanan = Kategori::create(['nama' => 'Makanan']);
@@ -288,11 +342,9 @@ class KasirApiTest extends TestCase
         }
     }
 
-    public function test_kasir_bisa_export_penjualan_hari_ini_ke_excel(): void
+    /** Memastikan admin dapat mengekspor transaksi untuk tanggal lokal terpilih. */
+    public function test_admin_bisa_export_penjualan_hari_ini_ke_excel(): void
     {
-        $kasir = User::factory()->create(['role' => 'kasir', 'name' => 'Budi Kasir']);
-        $this->actingAs($kasir);
-
         $kategori = Kategori::create(['nama' => 'Makanan']);
         $nasi = Produk::create([
             'kategori_id' => $kategori->id,
@@ -425,10 +477,38 @@ class KasirApiTest extends TestCase
         }
     }
 
-    public function test_kasir_bisa_export_laporan_penjualan_ke_pdf(): void
+    /** Memastikan endpoint ekspor Excel penjualan ditolak untuk akun kasir. */
+    public function test_kasir_tidak_bisa_export_penjualan_ke_excel(): void
     {
-        $kasir = User::factory()->create(['role' => 'kasir', 'name' => 'Budi Kasir']);
-        $this->actingAs($kasir);
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
+
+        $this->get('/api/transaksi/export?tanggal=2026-12-08&tz=Asia/Jakarta')
+            ->assertForbidden();
+    }
+
+    /** Memastikan admin tidak dapat menggunakan endpoint untuk membuat transaksi. */
+    public function test_admin_tidak_bisa_membuat_transaksi(): void
+    {
+        $this->postJson('/api/transaksi', [
+            'dibayar' => 1000,
+            'items' => [['produk_id' => 1, 'jumlah' => 1]],
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('transaksis', 0);
+    }
+
+    /** Memastikan kasir tidak dapat mengekspor laporan PDF admin. */
+    public function test_kasir_tidak_bisa_export_laporan_penjualan_ke_pdf(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
+
+        $this->get('/api/transaksi/export/pdf?tanggal=2026-12-08&tz=Asia/Jakarta')
+            ->assertForbidden();
+    }
+
+    /** Memastikan admin dapat mengekspor laporan PDF dengan header unduhan benar. */
+    public function test_admin_bisa_export_laporan_penjualan_ke_pdf(): void
+    {
         $transaksi = Transaksi::create([
             'nomor' => 'TRX-PDFTEST1',
             'total' => 12000,

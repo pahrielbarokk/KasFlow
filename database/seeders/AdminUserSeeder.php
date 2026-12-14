@@ -9,6 +9,7 @@ use RuntimeException;
 
 class AdminUserSeeder extends Seeder
 {
+    /** Membuat atau memperbarui admin dari konfigurasi setelah memeriksa nilai wajib. */
     public function run(): void
     {
         $name = config('admin.name');
@@ -27,6 +28,7 @@ class AdminUserSeeder extends Seeder
             throw new RuntimeException('Set ADMIN_PASSWORD to at least 8 characters before seeding the admin account.');
         }
 
+        // Email menjadi kunci agar seeding berulang memperbarui akun yang sama.
         User::updateOrCreate(
             ['email' => $email],
             [

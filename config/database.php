@@ -4,6 +4,7 @@ use Illuminate\Support\Str;
 
 return [
 
+    // Menentukan driver database utama yang digunakan query Laravel.
     /*
     |--------------------------------------------------------------------------
     | Default Database Connection Name
@@ -95,6 +96,7 @@ return [
 
     ],
 
+    // Tabel migrasi mencatat perubahan skema yang telah diterapkan.
     /*
     |--------------------------------------------------------------------------
     | Migration Repository Table

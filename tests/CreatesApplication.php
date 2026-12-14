@@ -7,7 +7,7 @@ use Illuminate\Contracts\Console\Kernel;
 trait CreatesApplication
 {
     /**
-     * Creates the application.
+     * Membuat aplikasi Laravel dan menjalankan bootstrap kernel untuk setiap tes.
      *
      * @return \Illuminate\Foundation\Application
      */

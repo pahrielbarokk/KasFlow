@@ -18,6 +18,7 @@
     </style>
 </head>
 <body>
+    {{-- Ringkasan angka utama membantu membaca hasil penjualan tanpa menghitung tabel. --}}
     <h1>Laporan Penjualan Harian</h1>
     <div class="meta">KasFlow · Tanggal: {{ $tanggal }} · Petugas: {{ $petugas }}</div>
 
@@ -29,6 +30,7 @@
         </tr>
     </table>
 
+    {{-- Baris transaksi dan nilai total disediakan controller untuk tanggal terpilih. --}}
     <table>
         <thead>
             <tr>

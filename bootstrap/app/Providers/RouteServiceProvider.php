@@ -10,17 +10,11 @@ use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
 {
-    /**
-     * The path to the "home" route for your application.
-     *
-     * Typically, users are redirected here after authentication.
-     *
-     * @var string
-     */
+    /** Tujuan standar pengalihan setelah autentikasi Laravel. */
     public const HOME = '/home';
 
     /**
-     * Define your route model bindings, pattern filters, and other route configuration.
+     * Memasang grup middleware, awalan API, dan rute web aplikasi.
      *
      * @return void
      */
@@ -39,7 +33,7 @@ class RouteServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure the rate limiters for the application.
+     * Membatasi API hingga 60 permintaan per menit per pengguna atau alamat IP.
      *
      * @return void
      */

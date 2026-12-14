@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** Menyimpan snapshot item transaksi dan relasinya dengan produk serta transaksi. */
     public function up(): void
     {
         Schema::create('detail_transaksis', function (Blueprint $table) {
@@ -20,6 +21,7 @@ return new class extends Migration
         });
     }
 
+    /** Menghapus tabel rincian transaksi saat migrasi dibatalkan. */
     public function down(): void
     {
         Schema::dropIfExists('detail_transaksis');

@@ -2,6 +2,7 @@
 
 return [
 
+    // Disk lokal dan publik menyimpan berkas aplikasi; S3 tersedia untuk penyimpanan cloud.
     /*
     |--------------------------------------------------------------------------
     | Default Filesystem Disk

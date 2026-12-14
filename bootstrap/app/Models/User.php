@@ -13,7 +13,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * Kolom akun yang boleh diisi melalui operasi mass assignment.
      *
      * @var array<int, string>
      */
@@ -27,7 +27,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
+     * Data rahasia yang tidak boleh ikut terserialisasi ke respons.
      *
      * @var array<int, string>
      */
@@ -37,7 +37,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * The attributes that should be cast.
+     * Konversi tipe otomatis untuk kolom akun yang memerlukan objek tanggal.
      *
      * @var array<string, string>
      */
@@ -45,6 +45,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
     ];
 
+    /** Menentukan apakah akun memiliki hak administratif. */
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

@@ -2,6 +2,7 @@
 
 return [
 
+    // Pesan hasil proses pengiriman dan validasi tautan reset kata sandi.
     /*
     |--------------------------------------------------------------------------
     | Password Reset Language Lines

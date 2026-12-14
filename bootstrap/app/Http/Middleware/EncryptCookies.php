@@ -7,7 +7,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies as Middleware;
 class EncryptCookies extends Middleware
 {
     /**
-     * The names of the cookies that should not be encrypted.
+     * Nama cookie yang dikecualikan dari enkripsi; daftar kosong berarti semua cookie dienkripsi.
      *
      * @var array<int, string>
      */

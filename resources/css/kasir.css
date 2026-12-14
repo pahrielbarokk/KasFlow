@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
 
+/* Variabel warna, tipografi dasar, dan reset ukuran elemen aplikasi. */
 :root {
     font-family: "DM Sans", sans-serif;
     color: #20283a;
@@ -33,6 +34,7 @@ button {
 .app-shell {
     min-height: 100vh;
 }
+/* Navigasi samping, identitas aplikasi, profil, dan bilah atas. */
 .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -267,6 +269,7 @@ button {
     padding: 29px 34px 42px;
     margin: 0 auto;
 }
+/* Judul halaman, tombol, kartu metrik, dan panel dashboard. */
 .page-heading {
     display: flex;
     align-items: flex-end;
@@ -604,6 +607,7 @@ button {
     padding: 0;
     overflow: hidden;
 }
+/* Tabel bersama untuk produk, transaksi, dan daftar aktivitas. */
 .table-header {
     display: flex;
     justify-content: space-between;
@@ -683,6 +687,7 @@ td strong {
     gap: 16px;
     align-items: start;
 }
+/* Katalog kasir, filter kategori, kartu produk, dan keranjang belanja. */
 .cashier-main {
     min-width: 0;
 }
@@ -941,17 +946,23 @@ td strong {
 }
 .category-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 12px;
 }
+/* Kartu ringkasan kategori pada halaman manajemen. */
 .category-card {
+    min-width: 0;
     background: #fff;
     border: 1px solid #edf0f5;
     border-radius: 9px;
     padding: 16px;
-    display: flex;
+    display: grid;
+    grid-template-columns: 39px minmax(0, 1fr);
     align-items: center;
-    gap: 11px;
+    gap: 12px;
+}
+.category-card-info {
+    min-width: 0;
 }
 .category-symbol {
     width: 39px;
@@ -972,7 +983,19 @@ td strong {
     color: #9aa4b3;
     font-size: 9px;
 }
+.category-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+.category-actions .button {
+    min-width: 0;
+    padding: 0 7px;
+    white-space: nowrap;
+}
 .report-grid {
+    /* Tata letak grafik penjualan dan daftar produk terlaris. */
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 15px;
@@ -1061,6 +1084,7 @@ td strong {
     place-items: center;
     padding: 18px;
 }
+/* Dialog formulir, ringkasan pembayaran, dan tampilan struk. */
 .modal {
     width: min(440px, 100%);
     background: #fff;
@@ -1191,6 +1215,7 @@ td strong {
     display: grid;
     gap: 8px;
 }
+/* Notifikasi sementara untuk keberhasilan dan kesalahan tindakan. */
 .toast {
     background: #243148;
     color: white;
@@ -1214,6 +1239,7 @@ td strong {
     }
 }
 @media (max-width: 1100px) {
+    /* Sesuaikan lebar navigasi dan kolom saat ruang layar berkurang. */
     .sidebar {
         width: 220px;
     }
@@ -1234,6 +1260,7 @@ td strong {
     }
 }
 @media (max-width: 850px) {
+    /* Ubah navigasi menjadi panel geser dan susun ulang dashboard tablet. */
     .sidebar {
         transform: translateX(-100%);
         transition: transform 0.2s;
@@ -1266,6 +1293,7 @@ td strong {
     }
 }
 @media (max-width: 640px) {
+    /* Sederhanakan toolbar, grid, formulir, dan keranjang pada layar ponsel. */
     .topbar {
         height: 58px;
         padding: 0 14px;
@@ -1376,10 +1404,11 @@ td strong {
         grid-column: auto;
     }
     .category-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr;
     }
 }
 @media print {
+    /* Saat mencetak, sembunyikan aplikasi dan tampilkan hanya struk transaksi. */
     body {
         background: #fff;
     }

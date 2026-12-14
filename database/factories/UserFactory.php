@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
-     * Define the model's default state.
+     * Membentuk data pengguna acak untuk kebutuhan pengujian dan factory.
      *
      * @return array<string, mixed>
      */
@@ -28,7 +28,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Menghasilkan variasi akun yang belum melewati verifikasi email.
      *
      * @return static
      */

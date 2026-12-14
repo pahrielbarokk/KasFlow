@@ -5,8 +5,10 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
+    /** Memasang trigger sesuai driver agar stok divalidasi dan dikurangi saat detail disimpan. */
     public function up(): void
     {
+        // Trigger SQLite menjaga stok tetap valid pada pengujian dan lingkungan SQLite.
         if (DB::getDriverName() === 'sqlite') {
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER detail_transaksis_check_stok
@@ -36,6 +38,7 @@ return new class extends Migration
             return;
         }
 
+        // Versi MySQL mengunci baris produk sebelum memeriksa jumlah stok yang tersedia.
         if (DB::getDriverName() === 'mysql') {
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER detail_transaksis_check_stok
@@ -72,6 +75,7 @@ return new class extends Migration
         }
     }
 
+    /** Menghapus kedua trigger stok saat migrasi dibatalkan. */
     public function down(): void
     {
         if (in_array(DB::getDriverName(), ['mysql', 'sqlite'], true)) {

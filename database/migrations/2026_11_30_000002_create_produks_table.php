@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** Membuat tabel produk, relasi kategori, harga, stok, dan indeks pencarian. */
     public function up(): void
     {
         Schema::create('produks', function (Blueprint $table) {
@@ -20,6 +21,7 @@ return new class extends Migration
         });
     }
 
+    /** Menghapus tabel produk saat migrasi dibatalkan. */
     public function down(): void
     {
         Schema::dropIfExists('produks');

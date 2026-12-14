@@ -8,7 +8,7 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * Memastikan pengunjung yang belum login diarahkan ke halaman login.
      *
      * @return void
      */

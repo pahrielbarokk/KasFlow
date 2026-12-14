@@ -8,7 +8,7 @@ use Throwable;
 class Handler extends ExceptionHandler
 {
     /**
-     * A list of exception types with their corresponding custom log levels.
+     * Pemetaan tipe pengecualian ke tingkat log khusus; kosong berarti memakai bawaan Laravel.
      *
      * @var array<class-string<\Throwable>, \Psr\Log\LogLevel::*>
      */
@@ -17,7 +17,7 @@ class Handler extends ExceptionHandler
     ];
 
     /**
-     * A list of the exception types that are not reported.
+     * Daftar pengecualian yang tidak perlu dilaporkan ke log.
      *
      * @var array<int, class-string<\Throwable>>
      */
@@ -26,7 +26,7 @@ class Handler extends ExceptionHandler
     ];
 
     /**
-     * A list of the inputs that are never flashed to the session on validation exceptions.
+     * Mencegah kata sandi disimpan kembali ke sesi ketika validasi gagal.
      *
      * @var array<int, string>
      */
@@ -36,11 +36,7 @@ class Handler extends ExceptionHandler
         'password_confirmation',
     ];
 
-    /**
-     * Register the exception handling callbacks for the application.
-     *
-     * @return void
-     */
+    /** Tempat mendaftarkan callback pelaporan pengecualian khusus aplikasi. */
     public function register()
     {
         $this->reportable(function (Throwable $e) {

@@ -6,11 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
+    /** Membuat tabel token akses personal yang digunakan Laravel Sanctum. */
     public function up()
     {
         Schema::create('personal_access_tokens', function (Blueprint $table) {
@@ -25,11 +21,7 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
+    /** Menghapus tabel token Sanctum saat migrasi dibatalkan. */
     public function down()
     {
         Schema::dropIfExists('personal_access_tokens');

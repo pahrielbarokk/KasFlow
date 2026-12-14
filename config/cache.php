@@ -4,6 +4,7 @@ use Illuminate\Support\Str;
 
 return [
 
+    // Cache file lokal digunakan secara bawaan; store lain dapat dipilih melalui environment.
     /*
     |--------------------------------------------------------------------------
     | Default Cache Store
@@ -94,6 +95,7 @@ return [
 
     ],
 
+    // Awalan kunci mencegah benturan cache dengan aplikasi lain pada store bersama.
     /*
     |--------------------------------------------------------------------------
     | Cache Key Prefix

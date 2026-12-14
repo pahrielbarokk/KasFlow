@@ -6,11 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
+    /** Membuat penyimpanan token reset kata sandi berdasarkan alamat email. */
     public function up()
     {
         Schema::create('password_resets', function (Blueprint $table) {
@@ -20,11 +16,7 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
+    /** Menghapus penyimpanan token reset kata sandi saat migrasi dibatalkan. */
     public function down()
     {
         Schema::dropIfExists('password_resets');

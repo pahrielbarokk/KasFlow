@@ -3,6 +3,7 @@
 
 define('LARAVEL_START', microtime(true));
 
+// Muat kelas proyek dan dependensi sebelum membuat aplikasi konsol.
 /*
 |--------------------------------------------------------------------------
 | Register The Auto Loader
@@ -17,6 +18,7 @@ define('LARAVEL_START', microtime(true));
 
 require __DIR__.'/vendor/autoload.php';
 
+// Boot aplikasi Laravel agar kernel dapat menjalankan perintah yang diminta.
 $app = require_once __DIR__.'/bootstrap/app.php';
 
 /*
@@ -30,6 +32,7 @@ $app = require_once __DIR__.'/bootstrap/app.php';
 |
 */
 
+// Jalankan perintah Artisan dan akhiri lifecycle kernel konsol.
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 
 $status = $kernel->handle(

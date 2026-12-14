@@ -2,6 +2,7 @@
 
 return [
 
+    // Mailer menentukan cara pengiriman email dan alamat pengirim default aplikasi.
     /*
     |--------------------------------------------------------------------------
     | Default Mailer

@@ -2,6 +2,7 @@
 
 return [
 
+    // Guard web menggunakan sesi; konfigurasi ini adalah pilihan autentikasi bawaan.
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults
@@ -42,6 +43,7 @@ return [
         ],
     ],
 
+    // Provider Eloquent mengambil akun dari model User di database.
     /*
     |--------------------------------------------------------------------------
     | User Providers
@@ -71,6 +73,7 @@ return [
         // ],
     ],
 
+    // Token reset dibatasi masa berlaku dan jeda permintaan untuk mengurangi penyalahgunaan.
     /*
     |--------------------------------------------------------------------------
     | Resetting Passwords

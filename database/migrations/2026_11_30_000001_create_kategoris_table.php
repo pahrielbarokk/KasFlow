@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** Membuat tabel kategori dengan nama unik dan kolom waktu pencatatan. */
     public function up(): void
     {
         Schema::create('kategoris', function (Blueprint $table) {
@@ -15,6 +16,7 @@ return new class extends Migration
         });
     }
 
+    /** Menghapus tabel kategori saat migrasi dibatalkan. */
     public function down(): void
     {
         Schema::dropIfExists('kategoris');

@@ -9,7 +9,7 @@ use ZipArchive;
 class SimpleXlsxExporter
 {
     /**
-     * Generate a single-sheet OOXML (.xlsx) workbook in memory and return its binary content.
+     * Membuat workbook OOXML (.xlsx) satu lembar di memori dan mengembalikan konten binernya.
      *
      * @param  array<int, string>  $headings
      * @param  array<int, array<int, string|int|float|null>>  $rows
@@ -34,7 +34,7 @@ class SimpleXlsxExporter
     }
 
     /**
-     * Generate a multi-sheet OOXML (.xlsx) workbook in memory and return its binary content.
+     * Membuat workbook OOXML (.xlsx) beberapa lembar di memori dan mengembalikan konten binernya.
      *
      * @param  array<int, array{
      *     name: string,
@@ -61,6 +61,7 @@ class SimpleXlsxExporter
         }
 
         try {
+            // Normalisasi nama dan setiap lembar menjadi XML sebelum dimasukkan ke arsip ZIP.
             $normalizedSheets = $this->normalizeSheetNames($sheets);
             $sharedStrings = [];
             $sharedStringMap = [];
@@ -104,7 +105,7 @@ class SimpleXlsxExporter
     }
 
     /**
-     * Ensure sheet names are valid and unique within the workbook.
+     * Memastikan nama lembar sesuai batas Excel dan tidak duplikat dalam satu workbook.
      *
      * @param  array<int, array<string, mixed>>  $sheets
      * @return array<int, array<string, mixed>>
@@ -128,6 +129,7 @@ class SimpleXlsxExporter
         return $sheets;
     }
 
+    /** Mengganti karakter terlarang dan membatasi nama lembar sesuai aturan Excel. */
     private function sanitizeSheetName(string $name): string
     {
         $cleaned = preg_replace('/[\\\\\/\?\*\[\]:]/', '-', trim($name)) ?: 'Data';
@@ -135,6 +137,7 @@ class SimpleXlsxExporter
         return Str::limit($cleaned, 31, '');
     }
 
+    /** Menghapus karakter XML yang tidak valid dan memastikan teks menjadi UTF-8. */
     private function cleanXmlString(string $value): string
     {
         $utf8 = mb_scrub($value, 'UTF-8');
@@ -146,11 +149,13 @@ class SimpleXlsxExporter
         ) ?? '';
     }
 
+    /** Meng-escape karakter khusus agar teks aman dimasukkan ke elemen XML. */
     private function escapeXml(string $value): string
     {
         return htmlspecialchars($this->cleanXmlString($value), ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 
+    /** Mengubah nomor kolom satu-basis menjadi huruf kolom Excel, misalnya 27 menjadi AA. */
     private function columnLetter(int $index): string
     {
         $letter = '';
@@ -164,7 +169,7 @@ class SimpleXlsxExporter
     }
 
     /**
-     * Register a string in the shared strings table and return a worksheet cell XML node.
+     * Mendaftarkan teks pada tabel string bersama dan membentuk simpul XML untuk sel.
      *
      * @param  array<int, string>  $sharedStrings
      * @param  array<string, int>  $sharedStringMap
@@ -192,12 +197,15 @@ class SimpleXlsxExporter
         return sprintf('<c r="%s" s="%d" t="s"><v>%d</v></c>', $ref, $styleIndex, $sharedStringMap[$cleaned]);
     }
 
+    /** Membentuk simpul XML untuk nilai numerik agar Excel mengenalinya sebagai angka. */
     private function numberCell(string $ref, int|float $value, int $styleIndex): string
     {
         return sprintf('<c r="%s" s="%d"><v>%s</v></c>', $ref, $styleIndex, (string) $value);
     }
 
     /**
+     * Menyusun keseluruhan XML worksheet beserta gaya, lebar kolom, dan baris datanya.
+     *
      * @param  array<int, string>  $headings
      * @param  array<int, array<int, string|int|float|null>>  $rows
      * @param  array<string, mixed>  $options
@@ -213,6 +221,7 @@ class SimpleXlsxExporter
         array &$sharedStringMap,
         int &$sharedStringRefCount
     ): string {
+        // Bentuk baris judul, kepala tabel, data, dan ringkasan menjadi isi worksheet.
         $columnCount = count($headings);
         $numberColumns = array_flip($options['numberColumns'] ?? []);
         $columnWidths = $options['columnWidths'] ?? [];
@@ -310,6 +319,7 @@ class SimpleXlsxExporter
     /**
      * @param  array<int, string>  $sharedStrings
      */
+    /** Menyerialisasi teks unik workbook sebagai tabel shared strings OOXML. */
     private function sharedStringsXml(array $sharedStrings, int $refCount): string
     {
         $items = [];
@@ -326,6 +336,7 @@ class SimpleXlsxExporter
             .'</sst>';
     }
 
+    /** Mendaftarkan tipe konten workbook dan tiap worksheet pada paket OOXML. */
     private function contentTypesXml(int $sheetCount): string
     {
         $overrides = [
@@ -339,12 +350,13 @@ class SimpleXlsxExporter
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-            .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.relationships+xml"/>'
+            .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
             .'<Default Extension="xml" ContentType="application/xml"/>'
             .implode('', $overrides)
             .'</Types>';
     }
 
+    /** Menautkan paket XLSX ke workbook utama. */
     private function rootRelsXml(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -353,6 +365,7 @@ class SimpleXlsxExporter
             .'</Relationships>';
     }
 
+    /** Membuat relasi workbook ke worksheet, gaya, dan tabel string bersama. */
     private function workbookRelsXml(int $sheetCount): string
     {
         $relationships = [];
@@ -369,10 +382,13 @@ class SimpleXlsxExporter
     }
 
     /**
+     * Menghasilkan XML workbook yang mencantumkan semua lembar dan relasinya.
+     *
      * @param  array<int, array<string, mixed>>  $sheets
      */
     private function workbookXml(array $sheets): string
     {
+        // Daftarkan lembar dalam urutan yang diterima agar relasi tetap cocok dengan file sheet.
         $sheetTags = [];
         foreach ($sheets as $index => $sheet) {
             $id = $index + 1;
@@ -393,6 +409,7 @@ class SimpleXlsxExporter
             .'</workbook>';
     }
 
+    /** Menyediakan gaya sel dasar untuk judul, kepala tabel, angka, dan ringkasan. */
     private function stylesXml(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

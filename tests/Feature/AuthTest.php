@@ -12,6 +12,7 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Memastikan tamu diarahkan ke login dan pendaftaran menyimpan akun kasir. */
     public function test_pengunjung_diarahkan_ke_login_dan_bisa_mendaftar(): void
     {
         $this->get('/')->assertRedirect('/login');
@@ -34,6 +35,7 @@ class AuthTest extends TestCase
         ]);
     }
 
+    /** Memastikan profil dapat dibaca dan diperbarui tanpa mengizinkan email duplikat. */
     public function test_pengguna_bisa_membuka_dan_memperbarui_profil(): void
     {
         $this->actingAs(User::factory()->create([
@@ -67,6 +69,7 @@ class AuthTest extends TestCase
         ]);
     }
 
+    /** Menguji proses masuk, regenerasi sesi, dan keluar pengguna. */
     public function test_pengguna_bisa_login_dan_logout(): void
     {
         $user = User::factory()->create([
@@ -87,12 +90,14 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    /** Memastikan endpoint data kasir menolak permintaan tanpa autentikasi. */
     public function test_api_kasir_memerlukan_autentikasi(): void
     {
         $this->getJson('/api/kategori')->assertUnauthorized();
         $this->getJson('/api/transaksi/export')->assertUnauthorized();
     }
 
+    /** Memastikan seeder membuat akun admin dengan kata sandi yang di-hash. */
     public function test_admin_bisa_dibuat_dari_konfigurasi_seed(): void
     {
         config([

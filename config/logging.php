@@ -6,6 +6,7 @@ use Monolog\Handler\SyslogUdpHandler;
 
 return [
 
+    // Kanal bawaan menggabungkan log aplikasi dan menyimpan berkas log di storage/logs.
     /*
     |--------------------------------------------------------------------------
     | Default Log Channel

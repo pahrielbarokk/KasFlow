@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 
 class ProdukController extends Controller
 {
+    /** Mengambil katalog beserta kategori dan menyamakan bentuk data untuk klien. */
     public function index(): JsonResponse
     {
         $produk = Produk::with('kategori')
@@ -22,6 +23,7 @@ class ProdukController extends Controller
         return response()->json($produk);
     }
 
+    /** Memfilter stok dan menyusun lembar Excel beserta ringkasan stok. */
     public function export(Request $request, SimpleXlsxExporter $exporter): Response
     {
         $kategoriId = $request->integer('kategori_id') ?: null;
@@ -112,6 +114,7 @@ class ProdukController extends Controller
         ]);
     }
 
+    /** Memvalidasi dan menyimpan produk baru, lalu mengembalikan kategori terkait. */
     public function store(Request $request): JsonResponse
     {
         $data = $this->validateProduct($request);
@@ -120,6 +123,7 @@ class ProdukController extends Controller
         return response()->json($this->format($produk), 201);
     }
 
+    /** Memperbarui data produk setelah melewati validasi yang sama dengan proses tambah. */
     public function update(Request $request, Produk $produk): JsonResponse
     {
         $produk->update($this->validateProduct($request));
@@ -127,6 +131,7 @@ class ProdukController extends Controller
         return response()->json($this->format($produk->load('kategori')));
     }
 
+    /** Menghapus produk dan mengirimkan konfirmasi melalui API. */
     public function destroy(Produk $produk): JsonResponse
     {
         $produk->delete();
@@ -134,6 +139,7 @@ class ProdukController extends Controller
         return response()->json(['message' => 'Produk berhasil dihapus.']);
     }
 
+    /** Memusatkan aturan validasi agar tambah dan ubah produk tetap konsisten. */
     private function validateProduct(Request $request): array
     {
         return $request->validate([
@@ -145,6 +151,7 @@ class ProdukController extends Controller
         ]);
     }
 
+    /** Mengubah nama kolom model menjadi nama properti API yang dipakai antarmuka. */
     private function format(Produk $produk): array
     {
         return [

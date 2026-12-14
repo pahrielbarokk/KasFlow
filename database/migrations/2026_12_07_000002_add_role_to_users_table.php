@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** Menambahkan peran kasir sebagai nilai awal untuk semua akun. */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
@@ -16,6 +17,7 @@ return new class extends Migration
         DB::table('users')->whereNull('role')->update(['role' => 'kasir']);
     }
 
+    /** Menghapus kolom peran saat migrasi dibatalkan. */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {

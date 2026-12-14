@@ -2,6 +2,7 @@
 
 return [
 
+    // Pilih layanan broadcast; nilai null menonaktifkannya secara bawaan.
     /*
     |--------------------------------------------------------------------------
     | Default Broadcaster

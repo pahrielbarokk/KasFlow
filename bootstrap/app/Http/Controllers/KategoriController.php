@@ -9,6 +9,7 @@ use Illuminate\Validation\Rule;
 
 class KategoriController extends Controller
 {
+    /** Mengambil kategori beserta jumlah produk, lalu membentuk format respons API. */
     public function index(): JsonResponse
     {
         $kategori = Kategori::withCount('produk')
@@ -23,6 +24,26 @@ class KategoriController extends Controller
         return response()->json($kategori);
     }
 
+    /** Mengambil detail kategori beserta daftar produk yang dimilikinya. */
+    public function show(Kategori $kategori): JsonResponse
+    {
+        $kategori->load(['produk' => fn ($query) => $query->orderBy('nama')]);
+
+        return response()->json([
+            'id' => $kategori->id,
+            'name' => $kategori->nama,
+            'product_count' => $kategori->produk->count(),
+            'products' => $kategori->produk->map(fn ($produk) => [
+                'id' => $produk->id,
+                'name' => $produk->nama,
+                'price' => $produk->harga,
+                'stock' => $produk->stok,
+                'emoji' => $produk->emoji,
+            ])->values(),
+        ]);
+    }
+
+    /** Memvalidasi nama unik dan menyimpan kategori baru. */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -38,6 +59,7 @@ class KategoriController extends Controller
         ], 201);
     }
 
+    /** Memperbarui nama kategori tanpa menganggap nama miliknya sendiri sebagai duplikat. */
     public function update(Request $request, Kategori $kategori): JsonResponse
     {
         $data = $request->validate([
@@ -58,6 +80,7 @@ class KategoriController extends Controller
         ]);
     }
 
+    /** Menolak penghapusan jika kategori masih dipakai produk. */
     public function destroy(Kategori $kategori): JsonResponse
     {
         if ($kategori->produk()->exists()) {

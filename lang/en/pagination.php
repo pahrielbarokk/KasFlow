@@ -2,6 +2,7 @@
 
 return [
 
+    // Label navigasi halaman sebelumnya dan berikutnya pada paginator.
     /*
     |--------------------------------------------------------------------------
     | Pagination Language Lines

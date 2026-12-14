@@ -2,6 +2,7 @@
 
 return [
 
+    // Pesan kegagalan login dan pembatasan percobaan autentikasi.
     /*
     |--------------------------------------------------------------------------
     | Authentication Language Lines

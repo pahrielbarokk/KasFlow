@@ -4,6 +4,7 @@ use Illuminate\Support\Str;
 
 return [
 
+    // Driver file menjadi penyimpanan sesi default dan masa aktifnya diatur dalam menit.
     /*
     |--------------------------------------------------------------------------
     | Default Session Driver

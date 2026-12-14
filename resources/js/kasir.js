@@ -1,3 +1,4 @@
+// Ikon kategori dan pemformat mata uang dipakai ulang di seluruh tampilan kasir.
 const categoryIcons = {
     Minuman: "☕",
     Makanan: "🥪",
@@ -9,6 +10,7 @@ const currency = new Intl.NumberFormat("id-ID", {
     currency: "IDR",
     maximumFractionDigits: 0,
 });
+// Menyimpan data server, halaman aktif, filter, profil, dan isi keranjang di sisi klien.
 const state = {
     role: window.KASFLOW_ROLE || "kasir",
     isAdmin: (window.KASFLOW_ROLE || "kasir") === "admin",
@@ -16,9 +18,10 @@ const state = {
     products: [],
     categories: ["Semua"],
     categoryRecords: [],
+    categoryDetail: null,
     orders: [],
     cart: [],
-    page: "dashboard",
+    page: (window.KASFLOW_ROLE || "kasir") === "admin" ? "reports" : "dashboard",
     category: "Semua",
     productSearch: "",
     tableSearch: "",
@@ -30,6 +33,7 @@ const state = {
 const content = document.querySelector("#page-content");
 const modalRoot = document.querySelector("#modal-root");
 const toastRoot = document.querySelector("#toast-root");
+// Escape nilai dinamis sebelum dimasukkan ke template HTML.
 const escapeHtml = (value) =>
     String(value).replace(
         /[&<>"']/g,
@@ -42,7 +46,9 @@ const escapeHtml = (value) =>
                 "'": "&#039;",
             })[character],
     );
+// Menampilkan angka sebagai rupiah tanpa angka desimal.
 const money = (value) => currency.format(Number(value) || 0);
+// Membuat permintaan JSON dengan token CSRF dan meneruskan pesan kesalahan API.
 const request = async (path, options = {}) => {
     const response = await fetch(`/api/${path}`, {
         headers: {
@@ -55,6 +61,14 @@ const request = async (path, options = {}) => {
         ...options,
     });
     const data = await response.json().catch(() => null);
+
+    if (
+        response.redirected &&
+        new URL(response.url).pathname.replace(/\/+$/, "") === "/login"
+    ) {
+        window.location.assign(response.url);
+        throw new Error("Sesi login berakhir. Silakan masuk kembali.");
+    }
 
     if (!response.ok) {
         const validationMessage = Object.values(data?.errors || {}).flat()[0];
@@ -70,11 +84,14 @@ const request = async (path, options = {}) => {
     return data;
 };
 async function loadData() {
-    const [categories, products, orders] = await Promise.all([
-        request("kategori"),
-        request("produk"),
-        request("transaksi"),
-    ]);
+    // Ambil katalog dan transaksi bersamaan, lalu sinkronkan filter dengan kategori terbaru.
+    const load = (resource) =>
+        request(resource).catch((error) => {
+            throw new Error(`Gagal memuat ${resource}: ${error.message}`);
+        });
+    const [categories, products, orders] = await Promise.all(
+        ["kategori", "produk", "transaksi"].map(load),
+    );
 
     state.categoryRecords = categories;
     state.categories = ["Semua", ...categories.map(({ name }) => name)];
@@ -90,16 +107,23 @@ async function loadData() {
 
     render();
 }
+
+function showLoadError(error) {
+    content.innerHTML = `<div class="empty-state">Data gagal dimuat: ${escapeHtml(error.message)}<br><button class="button button-small" data-action="retry-load">Coba lagi</button></div>`;
+}
+// Memuat dan memformat tanggal hari ini sesuai lokal Indonesia.
 const today = () =>
     new Date().toLocaleDateString("id-ID", {
         day: "numeric",
         month: "long",
         year: "numeric",
     });
+// Mengubah tanggal menjadi kunci YYYY-MM-DD untuk pencocokan transaksi harian.
 const dateKey = (date) => {
     const value = new Date(date);
     return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 };
+// Menampilkan notifikasi sementara untuk hasil tindakan atau kesalahan.
 const toast = (message, error = false) => {
     const element = document.createElement("div");
     element.className = `toast${error ? " error" : ""}`;
@@ -107,8 +131,10 @@ const toast = (message, error = false) => {
     toastRoot.append(element);
     window.setTimeout(() => element.remove(), 2800);
 };
+// Menghitung total transaksi dari harga dan jumlah setiap item.
 const orderTotal = (order) =>
     order.items.reduce((total, item) => total + item.price * item.quantity, 0);
+// Memilih transaksi yang tanggal lokalnya sama dengan hari ini.
 const todayOrders = () =>
     state.orders.filter(
         (order) => dateKey(order.createdAt) === dateKey(new Date()),
@@ -119,11 +145,22 @@ const pageNames = {
     products: "Produk",
     categories: "Kategori",
     reports: "Laporan",
+    "category-detail": "Detail Kategori",
 };
+// Membuat judul halaman yang dipakai ulang oleh seluruh tampilan utama.
 const pageHeading = (title, description, actions = "") => `
     <div class="page-heading"><div><div class="eyebrow">Workspace <span>›</span> ${escapeHtml(title)}</div><h1>${escapeHtml(title)}</h1><p>${description}</p></div><div class="heading-actions">${actions}</div></div>`;
 
+// Memilih fungsi render sesuai halaman aktif dan memperbarui navigasi.
 function render() {
+    if (state.isAdmin && ["dashboard", "cashier"].includes(state.page)) {
+        state.page = "reports";
+    } else if (
+        !state.isAdmin &&
+        ["products", "categories", "reports", "category-detail"].includes(state.page)
+    ) {
+        state.page = "cashier";
+    }
     document
         .querySelectorAll(".nav-link")
         .forEach((link) =>
@@ -137,10 +174,12 @@ function render() {
         products: renderProducts,
         categories: renderCategories,
         reports: renderReports,
+        "category-detail": renderCategoryDetail,
     };
     content.innerHTML = views[state.page]();
 }
 
+/** Merender ringkasan penjualan khusus admin. */
 function renderDashboard() {
     if (!state.isAdmin) {
         return renderUserDashboard();
@@ -199,7 +238,7 @@ function renderDashboard() {
               )
               .join("")
         : '<tr><td colspan="5"><div class="empty-state">Belum ada transaksi hari ini. Mulai transaksi pertamamu di halaman Kasir.</div></td></tr>';
-    return `${pageHeading("Dashboard", `Ringkasan tokomu hari ini, ${today()}.`, `<span class="date-pill"><span>▦</span> ${today()}</span><button class="button" data-action="export-sales">⤓ Export Penjualan Hari Ini</button><button class="button button-primary" data-page="cashier">＋ Transaksi baru</button>`)}
+    return `${pageHeading("Dashboard", `Ringkasan tokomu hari ini, ${today()}.`, `<span class="date-pill"><span>▦</span> ${today()}</span><button class="button" data-action="export-sales">⤓ Export Penjualan Hari Ini</button><button class="button" data-action="export-products">⤓ Export Stok Excel</button><button class="button button-primary" data-page="cashier">＋ Transaksi baru</button>`)}
         <div class="stats-grid">
             <article class="stat-card"><div class="stat-top"><span class="stat-label">Penjualan hari ini</span><span class="stat-icon blue">↗</span></div><div class="stat-value">${money(revenue)}</div><div class="stat-foot"><span class="trend">●</span> ${soldToday.length} transaksi hari ini</div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-label">Transaksi hari ini</span><span class="stat-icon green">▣</span></div><div class="stat-value">${soldToday.length}</div><div class="stat-foot">${soldCount} produk terjual hari ini</div></article>
@@ -213,6 +252,7 @@ function renderDashboard() {
         <section class="panel table-panel"><div class="table-header"><div><div class="panel-title">Transaksi terbaru</div><div class="panel-subtitle">Aktivitas penjualan terkini</div></div><button class="button button-small" data-page="reports">Lihat semua transaksi <span>→</span></button></div><div class="table-wrap"><table><thead><tr><th>ID transaksi</th><th>Pelanggan</th><th>Waktu</th><th>Total</th><th>Status</th></tr></thead><tbody>${transactions}</tbody></table></div></section>`;
 }
 
+/** Merender beranda kasir dengan metrik dan transaksi terbaru tanpa fitur admin. */
 function renderUserDashboard() {
     const soldToday = todayOrders();
     const revenue = soldToday.reduce(
@@ -237,7 +277,7 @@ function renderUserDashboard() {
               .join("")
         : '<tr><td colspan="4"><div class="empty-state">Belum ada transaksi yang bisa ditampilkan.</div></td></tr>';
 
-    return `${pageHeading("Dashboard Kasir", `Halo, ${escapeHtml(state.profile?.name || "")}. Siap melayani pelanggan?`, `<span class="date-pill"><span>▦</span> ${today()}</span><button class="button" data-action="export-sales">⤓ Export Penjualan Hari Ini</button><button class="button button-primary" data-page="cashier">＋ Buka kasir</button>`)}
+    return `${pageHeading("Dashboard Kasir", `Halo, ${escapeHtml(state.profile?.name || "")}. Siap melayani pelanggan?`, `<span class="date-pill"><span>▦</span> ${today()}</span><button class="button button-primary" data-page="cashier">＋ Buka kasir</button>`)}
         <div class="user-dashboard-hero">
             <div>
                 <span class="eyebrow">Sesi kasir</span>
@@ -257,6 +297,7 @@ function renderUserDashboard() {
         </div>`;
 }
 
+/** Merender katalog yang dapat difilter dan keranjang untuk proses penjualan. */
 function renderCashier() {
     const categories = state.categories
         .map(
@@ -268,7 +309,7 @@ function renderCashier() {
         (product) =>
             (state.category === "Semua" ||
                 product.category === state.category) &&
-            product.name
+            `${product.name} ${product.category}`
                 .toLowerCase()
                 .includes(state.productSearch.toLowerCase()),
     );
@@ -294,11 +335,12 @@ function renderCashier() {
               )
               .join("")
         : '<div class="cart-empty">Keranjang masih kosong.<br>Pilih produk untuk memulai.</div>';
-    return `${pageHeading("Kasir", "Pilih produk untuk ditambahkan ke keranjang.", `<button class="button" data-action="export-sales">⤓ Export Penjualan Hari Ini</button><button class="button" data-action="clear-cart">Kosongkan keranjang</button>`)}
+    return `${pageHeading("Kasir", "Pilih produk untuk ditambahkan ke keranjang.", `<button class="button" data-action="clear-cart">Kosongkan keranjang</button>`)}
         <div class="cashier-layout"><div class="cashier-main"><div class="cashier-toolbar"><label class="cashier-search"><span>⌕</span><input id="product-search" type="search" value="${escapeHtml(state.productSearch)}" placeholder="Cari nama produk..."></label>${state.isAdmin ? '<button class="button" data-page="products">＋ Produk</button>' : ""}</div><div class="category-tabs">${categories}</div><div class="product-grid">${productCards || '<div class="empty-state">Produk tidak ditemukan.</div>'}</div></div>
         <aside class="panel cart-panel"><div class="cart-head"><strong>Pesanan saat ini</strong><span class="cart-count">${cartQty} item</span></div><div class="cart-items">${cartItems}</div><div class="cart-summary"><div class="summary-row"><span>Subtotal</span><span>${money(subtotal)}</span></div><div class="summary-row"><span>Pajak</span><span>Termasuk</span></div><div class="summary-row total"><span>Total pembayaran</span><span>${money(subtotal)}</span></div><button class="button button-primary checkout-button" data-action="checkout" ${state.cart.length ? "" : "disabled"}>Lanjut ke pembayaran <span>→</span></button></div></aside></div>`;
 }
 
+/** Merender tabel produk dan filter manajemen yang hanya tersedia bagi admin. */
 function renderProducts() {
     if (!state.isAdmin) {
         state.page = "cashier";
@@ -329,6 +371,7 @@ function renderProducts() {
         <section class="panel table-panel"><div class="table-header"><div><div class="panel-title">Semua produk <span class="cart-count">${products.length}</span></div><div class="panel-subtitle">Daftar produk yang tersedia di tokomu</div></div><div class="table-tools"><select id="table-category" class="select-small" aria-label="Filter kategori produk">${categoryOptions}</select><label class="toolbar-search"><span>⌕</span><input id="table-search" type="search" value="${escapeHtml(state.tableSearch)}" placeholder="Cari produk..."></label></div></div><div class="table-wrap"><table><thead><tr><th>Nama produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="5"><div class="empty-state">Produk tidak ditemukan.</div></td></tr>'}</tbody></table></div></section>`;
 }
 
+/** Merender daftar kategori beserta jumlah produk dan tindakan admin. */
 function renderCategories() {
     if (!state.isAdmin) {
         state.page = "cashier";
@@ -339,13 +382,39 @@ function renderCategories() {
         <div class="category-grid">${
             categories
                 .map((category, index) => {
-                    return `<article class="category-card"><span class="category-symbol">${["☕", "🥪", "🥐", "🍰", "✨"][index % 5]}</span><div><strong>${escapeHtml(category.name)}</strong><small>${category.product_count} produk</small></div><button class="button button-small" data-action="edit-category" data-id="${category.id}">Edit</button><button class="button button-small button-danger" data-action="delete-category" data-id="${category.id}" ${category.product_count ? 'disabled title="Kategori ini masih memiliki produk"' : ""}>Hapus</button></article>`;
+                    return `<article class="category-card">
+                        <span class="category-symbol">${["☕", "🥪", "🥐", "🍰", "✨"][index % 5]}</span>
+                        <div class="category-card-info"><strong>${escapeHtml(category.name)}</strong><small>${category.product_count} produk</small></div>
+                        <div class="category-actions">
+                            <button class="button button-small" data-action="view-category" data-id="${category.id}">Detail</button>
+                            <button class="button button-small" data-action="edit-category" data-id="${category.id}">Edit</button>
+                            <button class="button button-small button-danger" data-action="delete-category" data-id="${category.id}" ${category.product_count ? 'disabled title="Kategori ini masih memiliki produk"' : ""}>Hapus</button>
+                        </div>
+                    </article>`;
                 })
                 .join("") ||
             '<div class="empty-state">Belum ada kategori.</div>'
         }</div>`;
 }
 
+/** Merender detail kategori dan seluruh produk yang terhubung dengannya. */
+function renderCategoryDetail() {
+    const category = state.categoryDetail;
+    if (!category) {
+        state.page = "categories";
+        return renderCategories();
+    }
+    const rows = category.products
+        .map(
+            (product) =>
+                `<tr><td><div class="quick-row"><span class="quick-emoji">${escapeHtml(product.emoji)}</span><strong>${escapeHtml(product.name)}</strong></div></td><td>${money(product.price)}</td><td>${product.stock <= 5 ? `<span class="status status-pending">${product.stock} tersisa</span>` : product.stock}</td></tr>`,
+        )
+        .join("");
+    return `${pageHeading(category.name, `${category.product_count} produk dalam kategori ini.`, `<button class="button" data-page="categories">← Kembali ke kategori</button>`)}
+        <section class="panel table-panel"><div class="table-header"><div><div class="panel-title">Daftar produk <span class="cart-count">${category.product_count}</span></div><div class="panel-subtitle">Produk yang termasuk kategori ${escapeHtml(category.name)}</div></div></div><div class="table-wrap"><table><thead><tr><th>Nama produk</th><th>Harga</th><th>Stok</th></tr></thead><tbody>${rows || '<tr><td colspan="3"><div class="empty-state">Belum ada produk di kategori ini.</div></td></tr>'}</tbody></table></div></section>`;
+}
+
+/** Menghitung metrik, produk terlaris, grafik, dan riwayat pada rentang laporan. */
 function renderReports() {
     if (!state.isAdmin) {
         state.page = "cashier";
@@ -398,16 +467,18 @@ function renderReports() {
                 `<tr><td class="order-id">${escapeHtml(order.id)}</td><td>${escapeHtml(order.customer || "Pelanggan umum")}</td><td>${new Date(order.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</td><td>${order.items.reduce((sum, item) => sum + item.quantity, 0)} item</td><td><strong>${money(orderTotal(order))}</strong></td></tr>`,
         )
         .join("");
-    return `${pageHeading("Laporan", "Pantau performa penjualan dan transaksi tokomu.", `<button class="button" data-action="export-sales">⤓ Export Excel Hari Ini</button><button class="button" data-action="export-sales-pdf">⤓ Export PDF Hari Ini</button><select class="date-pill" id="report-days"><option value="7" ${days === 7 ? "selected" : ""}>7 hari terakhir</option><option value="30" ${days === 30 ? "selected" : ""}>30 hari terakhir</option><option value="90" ${days === 90 ? "selected" : ""}>90 hari terakhir</option></select>`)}
+    return `${pageHeading("Laporan", "Pantau performa penjualan dan transaksi tokomu.", `<button class="button" data-action="export-sales-pdf">⤓ Export PDF Hari Ini</button><select class="date-pill" id="report-days"><option value="7" ${days === 7 ? "selected" : ""}>7 hari terakhir</option><option value="30" ${days === 30 ? "selected" : ""}>30 hari terakhir</option><option value="90" ${days === 90 ? "selected" : ""}>90 hari terakhir</option></select>`)}
         <div class="stats-grid"><article class="stat-card"><div class="stat-top"><span class="stat-label">Total penjualan</span><span class="stat-icon blue">↗</span></div><div class="stat-value">${money(total)}</div><div class="stat-foot">Dalam ${days} hari terakhir</div></article><article class="stat-card"><div class="stat-top"><span class="stat-label">Total transaksi</span><span class="stat-icon green">▣</span></div><div class="stat-value">${periodOrders.length}</div><div class="stat-foot">Transaksi selesai</div></article><article class="stat-card"><div class="stat-top"><span class="stat-label">Rata-rata transaksi</span><span class="stat-icon orange">◉</span></div><div class="stat-value">${money(periodOrders.length ? total / periodOrders.length : 0)}</div><div class="stat-foot">Nilai rata-rata per transaksi</div></article><article class="stat-card"><div class="stat-top"><span class="stat-label">Produk terjual</span><span class="stat-icon purple">▤</span></div><div class="stat-value">${soldItems.reduce((sum, item) => sum + item.quantity, 0)}</div><div class="stat-foot">Item dalam periode ini</div></article></div>
         <div class="report-grid"><section class="panel"><div class="panel-heading"><div><div class="panel-title">Grafik penjualan</div><div class="panel-subtitle">Penjualan harian selama ${days} hari terakhir</div></div></div><div class="report-bars">${bars}</div><div class="report-days">${period.map((day, index) => `<span>${days > 7 && index % Math.ceil(days / 7) !== 0 && index !== days - 1 ? "" : day.date.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>`).join("")}</div></section><section class="panel"><div class="panel-title">Produk terlaris</div><div class="panel-subtitle">Berdasarkan jumlah item terjual</div><div class="ranking-list">${bestSellers.map((item, index) => `<div class="ranking-item"><span class="ranking-num">0${index + 1}</span><span class="ranking-name">${escapeHtml(item.name)} <span style="color:#9ba4b3">(${item.quantity})</span></span><span class="ranking-line"><i style="width:${Math.max(8, (item.quantity / bestSellers[0].quantity) * 100)}%"></i></span><span class="ranking-total">${money(item.amount)}</span></div>`).join("") || '<div class="empty-state">Belum ada penjualan pada periode ini.</div>'}</div></section></div>
         <section class="panel table-panel"><div class="table-header"><div><div class="panel-title">Riwayat transaksi</div><div class="panel-subtitle">Semua transaksi dalam periode terpilih</div></div></div><div class="table-wrap"><table><thead><tr><th>ID transaksi</th><th>Pelanggan</th><th>Tanggal</th><th>Item</th><th>Total</th></tr></thead><tbody>${transactions || '<tr><td colspan="5"><div class="empty-state">Belum ada transaksi pada periode ini.</div></td></tr>'}</tbody></table></div></section>`;
 }
 
+/** Menampilkan dialog bersama dengan judul, isi, dan tindakan opsional. */
 function showModal(title, body, actions) {
     modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="modal-head"><h2>${escapeHtml(title)}</h2><button class="modal-close" data-action="close-modal" aria-label="Tutup">×</button></div>${body}${actions ? `<div class="modal-actions">${actions}</div>` : ""}</section></div>`;
 }
 
+/** Membuat formulir tambah atau ubah produk dengan kategori yang tersedia. */
 function productModal(product = null) {
     const editing = Boolean(product);
     const options = state.categoryRecords
@@ -422,6 +493,7 @@ function productModal(product = null) {
     );
 }
 
+/** Menambahkan produk ke keranjang setelah memastikan stok masih mencukupi. */
 function addToCart(id, amount = 1) {
     const product = state.products.find((item) => item.id === Number(id));
     if (!product || product.stock < 1)
@@ -442,6 +514,7 @@ function addToCart(id, amount = 1) {
     render();
 }
 
+/** Mengubah jumlah item keranjang dan menghapus baris saat jumlah menjadi nol. */
 function updateCart(id, amount) {
     const item = state.cart.find((line) => line.id === Number(id));
     if (!item) return;
@@ -456,6 +529,7 @@ function updateCart(id, amount) {
     render();
 }
 
+/** Menampilkan total belanja dan memperbarui nilai kembalian saat pembayaran diketik. */
 function paymentModal() {
     const subtotal = state.cart.reduce(
         (sum, item) => sum + item.price * item.quantity,
@@ -475,6 +549,7 @@ function paymentModal() {
         });
 }
 
+/** Memvalidasi pembayaran, mengirim checkout, menyegarkan data, lalu menampilkan struk. */
 async function finishPayment() {
     const amountPaid = Number(
         modalRoot.querySelector("#payment-amount")?.value || 0,
@@ -524,6 +599,7 @@ async function finishPayment() {
     showReceipt(order);
 }
 
+/** Menyusun rincian pembayaran sebagai struk yang dapat dicetak. */
 function showReceipt(order) {
     const rows = order.items
         .map(
@@ -533,18 +609,22 @@ function showReceipt(order) {
         .join("");
     showModal(
         "Transaksi berhasil",
-        `<div class="modal-body"><div class="receipt"><h3>KasFlow</h3><p>${new Date(order.createdAt).toLocaleString("id-ID")}<br>${escapeHtml(order.id)}</p>${rows}<div class="receipt-row"><strong>Total</strong><strong>${money(orderTotal(order))}</strong></div><div class="receipt-row"><span>Dibayar</span><span>${money(order.paid)}</span></div><div class="receipt-row"><span>Kembalian</span><span>${money(order.change)}</span></div></div></div>`,
+        `<div class="modal-body"><div class="receipt"><h3>KasFlow</h3><p>${new Date(order.createdAt).toLocaleString("id-ID")}<br>${escapeHtml(order.id)}<br>Kasir: ${escapeHtml(order.cashierName || state.profile?.name || "")}</p>${rows}<div class="receipt-row"><strong>Total</strong><strong>${money(orderTotal(order))}</strong></div><div class="receipt-row"><span>Dibayar</span><span>${money(order.paid)}</span></div><div class="receipt-row"><span>Kembalian</span><span>${money(order.change)}</span></div></div></div>`,
         '<button class="button" data-action="close-modal">Tutup</button><button class="button button-primary" data-action="print-receipt">Cetak struk</button>',
     );
     toast("Transaksi berhasil disimpan.");
 }
 
+// Delegasi klik menangani navigasi, keranjang, modal, ekspor, dan tindakan admin.
 document.addEventListener("click", async (event) => {
     const nav = event.target.closest("[data-page]");
     if (nav) {
         event.preventDefault();
         const destination = nav.dataset.page;
-        if (!state.isAdmin && ["products", "categories", "reports"].includes(destination)) {
+        if (
+            (state.isAdmin && ["dashboard", "cashier"].includes(destination)) ||
+            (!state.isAdmin && ["products", "categories", "reports", "category-detail"].includes(destination))
+        ) {
             return;
         }
         state.page = destination;
@@ -596,6 +676,16 @@ document.addEventListener("click", async (event) => {
         case "export-products":
             await exportProductsExcel(action);
             break;
+        case "view-category": {
+            try {
+                state.categoryDetail = await request(`kategori/${id}`);
+                state.page = "category-detail";
+                render();
+            } catch (error) {
+                toast(error.message, true);
+            }
+            break;
+        }
         case "export-sales":
             await exportSalesExcel(action);
             break;
@@ -650,10 +740,27 @@ document.addEventListener("click", async (event) => {
         case "print-receipt":
             window.print();
             break;
+        case "retry-load":
+            content.innerHTML =
+                '<div class="empty-state">Memuat ulang data...</div>';
+            try {
+                await loadData();
+            } catch (error) {
+                showLoadError(error);
+                toast(error.message, true);
+            }
+            break;
     }
 });
 
+// Pertahankan posisi kursor ketika tampilan dirender ulang setelah pencarian.
 document.addEventListener("input", (event) => {
+    if (event.target.id === "global-search" && !state.isAdmin) {
+        state.productSearch = event.target.value.trim();
+        state.category = "Semua";
+        state.page = "cashier";
+        render();
+    }
     if (event.target.id === "product-search") {
         const cursor = event.target.selectionStart;
         state.productSearch = event.target.value;
@@ -672,6 +779,7 @@ document.addEventListener("input", (event) => {
     }
 });
 
+// Perbarui data yang ditampilkan ketika pilihan rentang laporan atau kategori berubah.
 document.addEventListener("change", (event) => {
     if (event.target.id === "report-days") {
         state.reportDays = Number(event.target.value);
@@ -691,6 +799,7 @@ async function downloadFile(
     errorMessage,
     contentType,
 ) {
+    // Unduh berkas dengan nama dari server, lalu pulihkan tombol apa pun hasilnya.
     button.disabled = true;
     try {
         const response = await fetch(url, {
@@ -731,17 +840,14 @@ async function downloadFile(
 
 async function exportProductsExcel(button) {
     const params = new URLSearchParams();
-    if (state.tableCategory && state.tableCategory !== "Semua") {
+    if (state.tableCategory !== "Semua") {
         params.set("kategori", state.tableCategory);
     }
-    if (state.tableSearch.trim()) {
-        params.set("search", state.tableSearch.trim());
+    if (state.tableSearch) {
+        params.set("search", state.tableSearch);
     }
-    const query = params.toString();
-    const url = `/api/produk/export${query ? `?${query}` : ""}`;
-
     await downloadFile(
-        url,
+        `/api/produk/export${params.size ? `?${params.toString()}` : ""}`,
         button,
         "stok-produk.xlsx",
         "Data stok berhasil diekspor ke Excel.",
@@ -751,6 +857,7 @@ async function exportProductsExcel(button) {
 }
 
 async function exportSalesExcel(button) {
+    // Kirim tanggal dan zona waktu lokal agar laporan harian sesuai waktu kasir.
     const params = new URLSearchParams({
         tanggal: dateKey(new Date()),
     });
@@ -770,6 +877,7 @@ async function exportSalesExcel(button) {
 }
 
 async function exportSalesPdf(button) {
+    // Gunakan parameter tanggal/zona waktu yang sama untuk laporan versi PDF.
     const params = new URLSearchParams({
         tanggal: dateKey(new Date()),
     });
@@ -788,6 +896,7 @@ async function exportSalesPdf(button) {
     );
 }
 
+// Validasi formulir dan kirim perubahan produk, profil, atau kategori ke API.
 document.addEventListener("submit", async (event) => {
     if (event.target.id === "product-form") {
         event.preventDefault();
@@ -842,6 +951,7 @@ document.addEventListener("submit", async (event) => {
                     address: String(formData.get("address")).trim(),
                 }),
             });
+            // Buka/tutup navigasi seluler dan arahkan pencarian global ke halaman yang sesuai peran.
             document
                 .querySelectorAll("[data-profile-name]")
                 .forEach((element) => (element.textContent = state.profile.name));
@@ -900,19 +1010,19 @@ document
     .querySelector("#global-search")
     .addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
-            state.page = state.isAdmin ? "products" : "cashier";
-            if (state.isAdmin) {
-                state.tableCategory = "Semua";
-                state.tableSearch = event.target.value;
-            } else {
-                state.productSearch = event.target.value;
-            }
+            event.preventDefault();
+            if (!state.isAdmin) return;
+
+            state.page = "products";
+            state.tableCategory = "Semua";
+            state.tableSearch = event.target.value;
             event.target.value = "";
             render();
         }
     });
 
 function categoryModal(category = null) {
+    // Formulir yang sama menangani pembuatan kategori dan pengubahan kategori lama.
     const editing = Boolean(category);
     showModal(
         editing ? "Edit kategori" : "Tambah kategori",
@@ -921,6 +1031,7 @@ function categoryModal(category = null) {
 }
 
 function profileModal() {
+    // Profil baru dapat dibuka setelah data akun berhasil diambil dari API.
     if (!state.profile) return;
     showModal(
         "Profil akun",
@@ -935,9 +1046,11 @@ function profileModal() {
     );
 }
 
+// Pintasan keyboard menutup dialog, membuka kasir, atau memfokuskan pencarian.
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") modalRoot.innerHTML = "";
     if (event.key === "F2") {
+        if (state.isAdmin) return;
         event.preventDefault();
         state.page = "cashier";
         render();
@@ -949,13 +1062,13 @@ document.addEventListener("keydown", (event) => {
 });
 
 content.innerHTML = '<div class="empty-state">Memuat data kasir...</div>';
+// Tampilkan data awal; kegagalan API diberi pesan agar pengguna dapat memeriksa koneksi.
 loadData()
     .then(() => {
         const message = document.querySelector("#flash-message").dataset.message;
         if (message) toast(message);
     })
     .catch((error) => {
-        content.innerHTML =
-            '<div class="empty-state">Data gagal dimuat. Periksa koneksi database lalu coba muat ulang halaman.</div>';
+        showLoadError(error);
         toast(error.message, true);
     });

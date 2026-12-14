@@ -9,20 +9,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    /** Menampilkan formulir masuk untuk pengguna. */
     public function showLogin(): View
     {
         return view('auth', ['mode' => 'login']);
     }
 
+    /** Menampilkan formulir pendaftaran akun kasir. */
     public function showRegister(): View
     {
         return view('auth', ['mode' => 'register']);
     }
 
+    /** Memvalidasi kredensial, membuat sesi, lalu mengarahkan pengguna ke halaman tujuan. */
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -41,6 +45,7 @@ class AuthController extends Controller
         return redirect()->intended('/')->with('status', 'Berhasil login.');
     }
 
+    /** Membuat akun kasir baru, mengenkripsi kata sandi, lalu langsung masuk sebagai pengguna itu. */
     public function register(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -66,6 +71,7 @@ class AuthController extends Controller
         return redirect('/');
     }
 
+    /** Mengakhiri sesi pengguna dan mengganti token sesi sebelum kembali ke halaman masuk. */
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
@@ -75,6 +81,7 @@ class AuthController extends Controller
         return redirect()->route('login')->with('status', 'Berhasil logout.');
     }
 
+    /** Mengirimkan data profil yang aman untuk ditampilkan pada antarmuka. */
     public function profile(Request $request): JsonResponse
     {
         return response()->json($request->user()->only([
@@ -86,6 +93,7 @@ class AuthController extends Controller
         ]));
     }
 
+    /** Memvalidasi perubahan profil dan mengizinkan email yang tetap dimiliki pengguna ini. */
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();

@@ -2,6 +2,7 @@
 
 return [
 
+    // Pesan validasi bawaan; placeholder seperti :attribute diisi saat runtime.
     /*
     |--------------------------------------------------------------------------
     | Validation Language Lines
@@ -162,6 +163,7 @@ return [
     |
     */
 
+    // Pesan khusus dapat ditambahkan berdasarkan nama field dan aturan validasi.
     'custom' => [
         'attribute-name' => [
             'rule-name' => 'custom-message',
@@ -179,6 +181,7 @@ return [
     |
     */
 
+    // Label field pengganti agar pesan validasi lebih mudah dibaca.
     'attributes' => [],
 
 ];

@@ -8,6 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
 {
+    /** Menghentikan permintaan pengguna non-admin sebelum mencapai rute admin. */
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user()?->isAdmin()) {

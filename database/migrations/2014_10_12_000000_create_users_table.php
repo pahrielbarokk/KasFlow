@@ -6,11 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
+    /** Membuat tabel akun dasar untuk autentikasi Laravel. */
     public function up()
     {
         Schema::create('users', function (Blueprint $table) {
@@ -24,11 +20,7 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
+    /** Menghapus tabel akun saat migrasi dibatalkan. */
     public function down()
     {
         Schema::dropIfExists('users');

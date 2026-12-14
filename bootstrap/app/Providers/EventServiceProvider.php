@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Event;
 class EventServiceProvider extends ServiceProvider
 {
     /**
-     * The event to listener mappings for the application.
+     * Menghubungkan peristiwa pendaftaran dengan pengiriman notifikasi verifikasi email.
      *
      * @var array<class-string, array<int, class-string>>
      */
@@ -21,7 +21,7 @@ class EventServiceProvider extends ServiceProvider
     ];
 
     /**
-     * Register any events for your application.
+     * Menjadi tempat pendaftaran listener peristiwa tambahan.
      *
      * @return void
      */
@@ -31,7 +31,7 @@ class EventServiceProvider extends ServiceProvider
     }
 
     /**
-     * Determine if events and listeners should be automatically discovered.
+     * Menonaktifkan pencarian listener otomatis agar hanya pemetaan eksplisit yang dipakai.
      *
      * @return bool
      */

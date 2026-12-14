@@ -2,6 +2,7 @@
 
 return [
 
+    // Antrean berjalan sinkron secara bawaan; koneksi lain dapat memakai worker.
     /*
     |--------------------------------------------------------------------------
     | Default Queue Connection Name
@@ -73,6 +74,7 @@ return [
 
     ],
 
+    // Pengaturan ini menentukan cara dan lokasi pencatatan job yang gagal.
     /*
     |--------------------------------------------------------------------------
     | Failed Queue Jobs

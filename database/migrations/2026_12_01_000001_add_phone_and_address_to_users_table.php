@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** Menambahkan kolom kontak opsional ke akun pengguna. */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
@@ -14,6 +15,7 @@ return new class extends Migration
         });
     }
 
+    /** Menghapus kolom kontak saat migrasi dibatalkan. */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {

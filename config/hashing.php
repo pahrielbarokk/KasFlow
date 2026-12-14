@@ -2,6 +2,7 @@
 
 return [
 
+    // Hash kata sandi memakai bcrypt dengan biaya komputasi yang dapat diatur.
     /*
     |--------------------------------------------------------------------------
     | Default Hash Driver

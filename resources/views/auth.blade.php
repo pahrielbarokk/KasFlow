@@ -24,6 +24,7 @@
         <h1>{{ $mode === 'login' ? 'Selamat datang kembali' : 'Buat akun KasFlow' }}</h1>
         <p>{{ $mode === 'login' ? 'Masuk untuk mengelola tokomu.' : 'Daftar untuk mulai menggunakan KasFlow.' }}</p>
 
+        {{-- Pesan status dan validasi ditampilkan tanpa mengubah formulir. --}}
         @if (session('status'))
             <div class="auth-success" role="status">{{ session('status') }}</div>
         @endif
@@ -32,8 +33,10 @@
             <div class="auth-error">{{ $errors->first() }}</div>
         @endif
 
+        {{-- Formulir memakai endpoint dan bidang yang berbeda sesuai mode login/daftar. --}}
         <form method="POST" action="{{ $mode === 'login' ? url('/login') : url('/register') }}">
             @csrf
+            {{-- Data kontak dan konfirmasi hanya diminta saat membuat akun baru. --}}
             @if ($mode === 'register')
                 <div class="form-field">
                     <label for="name">Nama</label>

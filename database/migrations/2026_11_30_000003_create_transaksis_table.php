@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** Membuat tabel transaksi dengan nomor unik serta nilai total pembayaran. */
     public function up(): void
     {
         Schema::create('transaksis', function (Blueprint $table) {
@@ -19,6 +20,7 @@ return new class extends Migration
         });
     }
 
+    /** Menghapus tabel transaksi saat migrasi dibatalkan. */
     public function down(): void
     {
         Schema::dropIfExists('transaksis');

@@ -8,14 +8,14 @@ use Illuminate\Http\Request;
 class TrustProxies extends Middleware
 {
     /**
-     * The trusted proxies for this application.
+     * Daftar proxy tepercaya; null memakai perilaku bawaan Laravel.
      *
      * @var array<int, string>|string|null
      */
     protected $proxies;
 
     /**
-     * The headers that should be used to detect proxies.
+     * Header forwarded yang dipakai untuk membaca alamat dan protokol asli di balik proxy.
      *
      * @var int
      */

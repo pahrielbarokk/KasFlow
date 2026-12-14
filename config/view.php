@@ -2,6 +2,7 @@
 
 return [
 
+    // Lokasi template Blade dan folder hasil kompilasinya untuk kebutuhan runtime.
     /*
     |--------------------------------------------------------------------------
     | View Storage Paths

@@ -4,6 +4,7 @@ use Laravel\Sanctum\Sanctum;
 
 return [
 
+    // Sanctum memakai guard sesi web untuk autentikasi API berbasis cookie.
     /*
     |--------------------------------------------------------------------------
     | Stateful Domains
